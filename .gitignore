@@ -72,3 +72,12 @@ Plugins/**/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# Office 临时锁文件（Word/Excel/PPT 打开时生成，形如 ~$xxx.docx）
+~$*
+*.tmp
+
+# 操作系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini
