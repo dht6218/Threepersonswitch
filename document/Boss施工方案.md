@@ -116,35 +116,55 @@ IA_Attack.Pressed
 
 ### 1.1 蓝图结构
 
-`BP_Boss`（父类 `Character`）
+`BP_Boss`（父类 **`BP_ThirdPersonCharacter`**，已实施）
 
-| 组件 | 配置 |
+> **决策变更（2026-12-02）**：原方案写的是父类 `Character`，实际改成了 `BP_ThirdPersonCharacter`。
+> 原因是 MCP 建不了运算符节点（`float - float`、`float * float` 这类），
+> 而伤害结算必须有减法。继承 `BP_ThirdPersonCharacter` 可以白拿父类已经跑通的
+> `ApplyDamageAmount` / `Event AnyDamage` / `HandleDeath` / `IsAlive` / `MaxHealth` / `Health`，
+> 一个节点都不用建。代价是会继承父类的输入绑定和 Tick，但 Boss 由 AIController 控制，
+> Enhanced Input 事件不会触发，实测无副作用。
+
+| 组件 | 实际配置 |
 |---|---|
-| `CapsuleComponent` | HalfHeight 150，Radius 60 |
-| `SkeletalMesh` | `SK_Mannequin`，缩放 1.7，动画蓝图 `ABP_Unarmed` |
-| `CharacterMovement` | MaxWalkSpeed 300，bOrientRotationToMovement = true |
+| `CollisionCylinder` | HalfHeight 153，Radius 60（1.7 倍） |
+| `CharacterMesh0` | `SKM_Manny_Simple`，缩放 1.7，Z 偏移 -151，动画蓝图 `ABP_Unarmed` |
+| `CharMoveComp` | MaxWalkSpeed 420，bOrientRotationToMovement = true，RotationRate Z 240 |
+| `AIControllerClass` | `BP_BossAIController` |
+| `AutoPossessAI` | `PlacedInWorldOrSpawned` |
+| `bUseControllerRotationYaw` | false |
 
 ### 1.2 变量
 
+血量与抗性直接复用父类的 `Health` / `MaxHealth` / `PhysicalResist` / `MagicResist`，
+**不要**在 Boss 上再建一份同名变量。
+
+Boss 自己的变量（已建好，共 11 个）：
+
 | 变量 | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `BossHealth` | float | 150 | 当前血量 |
-| `BossMaxHealth` | float | 150 | 上限 |
-| `BossState` | `E_BossState` | Normal | 普通 / 物攻 / 魔攻 |
-| `Phase` | int | 1 | 1 或 2 |
-| `DamageScale` | float | 0.3 | 全局伤害系数 |
+| `BossState` | int | 0 | 0 普通 / 1 物攻 / 2 魔攻（枚举建不了，先用 int） |
 | `StateTimer` | float | 0 | 状态停留计时 |
-| `StateDuration` | float | 6.0 | 1 阶段切换间隔；2 阶段 3.0 |
-| `PostMoveWindow` | float | 0 | 招式后倍率窗口剩余时间 |
-| `LastMoveKind` | `E_DamageKind` | Physical | 上一个招式属于物系还是魔系 |
-| `CurrentMove` | `E_BossMove` | None | 正在执行的招式 |
-| `MoveSpeedScale` | float | 1.0 | 2 阶段招式加速，默认 1.0，2 阶段 1.3 |
+| `bPhase2` | bool | false | 是否已进入 2 阶段 |
+| `CurrentMove` | int | 0 | 正在执行的招式 ID，0 = 空闲 |
+| `bActing` | bool | false | 是否正在出招（出招期间不选新招） |
+| `AttackCooldown` | float | 0 | 两招之间的间隔 |
+| `bWindowActive` | bool | false | 后摇倍率窗口是否生效 |
+| `WindowKind` | int | 0 | 0 无 / 1 物理后 / 2 魔法后 |
+| `WindowEndTime` | float | 0 | 窗口结束时间戳 |
+| `DamageScale` | float | 0.3 | 全局伤害系数（**当前未接进结算**，见 1.6） |
+| `CurrentTarget` | Pawn | null | 当前目标引用 |
 
 ### 1.3 枚举
 
-`E_BossState`：`Normal` / `Physical` / `Magic`
+原计划建 `E_BossState` / `E_BossMove` 两个枚举，**实际没建** —— MCP 建不了枚举资产。
+当前用 int 常量代替，等招式表落地时再统一改成枚举（那时需要手动建资产或换工具）。
 
-`E_BossMove`：`None` / `IronFist` / `TurnSlash` / `SweepKick` / `HellThrow` / `LotusDrop` / `AcidBomb` / `AmmoniaSpray` / `AsphaltShot` / `Permanganate` / `AcidSMG`
+约定：
+
+- `BossState`：`0` 普通 / `1` 物攻 / `2` 魔攻
+- `WindowKind`：`0` 无窗口 / `1` 物招后（受魔伤 ×1.5）/ `2` 魔招后（受物伤 ×1.5）
+- `CurrentMove`：`0` 空闲，`1~5` 物理五招，`6~10` 魔法五招
 
 ### 1.4 招式表
 
@@ -177,6 +197,52 @@ Event Tick
 ```
 
 `ExecuteMove` 是所有招式的公共骨架，见阶段 2。
+
+> **当前状态：未实现。** 主循环需要累加 `StateTimer` 和比较时间，都要运算符节点，
+> MCP 建不了。等解决运算符节点问题（或手动补节点）后再做。
+
+### 1.6 施工记录（2026-12-02 已完成部分）
+
+已落地并实测通过：
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| `BP_Boss` 蓝图 | ✅ | 父类 `BP_ThirdPersonCharacter`，模型放大 1.7，血量 150 |
+| `BP_BossAIController` 蓝图 | ✅ | 父类 `AIController` |
+| 自动接管 AI | ✅ | `AutoPossessAI = PlacedInWorldOrSpawned`，`AIControllerClass` 已指定 |
+| 追击玩家 | ✅ | Tick 里查 `GetMoveStatus`，`Idle` 时调 `AI MoveTo`，`AcceptanceRadius = 150` |
+| 挨打 / 掉血 / 死亡 | ✅ | 全部继承父类，实测血量 150 正常 |
+| 状态变量 | ✅ | 11 个变量已建，尚未被逻辑驱动 |
+| Boss 血条 UI | ❌ | 未做，等招式系统完成一起做 |
+| 招式表 / 状态机 / 倍率 | ❌ | 未做，卡在运算符节点 |
+
+**AIController 的追击逻辑**（`BP_BossAIController.EventGraph`）：
+
+```
+Event Tick
+  → GetMoveStatus(self)
+  → Switch(Selection)
+       Idle  → AI MoveTo(Pawn = GetControlledPawn(self),
+                         TargetActor = GetPlayerPawn(0),
+                         AcceptanceRadius = 150)
+                 OnFail → PrintString("寻路失败")
+```
+
+用 `GetMoveStatus` 判断而不是每帧无脑调 `AI MoveTo`，是为了避免移动中不断重置路径导致原地抽搐。
+
+**实测结果**：Boss 从关卡坐标 (1200, 0, 300) 出发，主动走到玩家身边 (138, -41, 155) 停下，
+朝向也随之转向玩家。AI 接管、寻路、移动全部正常。
+
+**关卡里放了一个测试实例** `BossTest`（`BP_Boss_C_0`），坐标 (1200, 0, 300)。
+不需要的话直接在关卡里删掉即可。
+
+**遗留问题**：
+
+1. `DamageScale` 变量定义了但没接进结算 —— 父类的 `ApplyDamageAmount` 只做 `Health - Amount`，
+   没有倍率钩子。要接倍率必须覆盖 `AnyDamage` 并做乘法，而乘法节点建不了。
+2. Boss 现在吃原始伤害，玩家 jab 威力 1/2/3，打 150 血要很久。平衡等玩家招式做完再调。
+3. Boss 死亡后尸体留在场上（继承父类 `HandleDeath`，只设 `NoCollision` 不销毁）。
+   要不要销毁 / 播长死亡动画，等表现阶段再定。
 
 ## 四、阶段 2：物理招式
 
