@@ -1,0 +1,77 @@
+{
+  "global": {
+    "skin_ramp": "Global/T_ValOW_DiffuseRamp_Skin.png",
+    "cloth_ramp": "Global/T_ValOW_DiffuseRamp_Cloth.png",
+    "spec_rim_ramp": "Global/T_ValOW_SpecRimRamp.png",
+    "brush_breakup": "Global/T_ValOW_BrushBreakup.png",
+    "comic_matcap": "Global/T_ValOW_MatCap_ComicMetal.png"
+  },
+  "assets": {
+    "Boxer": {
+      "skin_pct": 26.86,
+      "rough_mean": 0.571,
+      "sheen_mean": 0.131,
+      "cavity_ink_pct": 5.22,
+      "mask": "PerAsset/T_Boxer_StyleMask.png",
+      "normal": null,
+      "final_mask": "PerAsset/T_Boxer_LeatherStyle.png"
+    },
+    "Mystic_Body": {
+      "skin_pct": 8.26,
+      "rough_mean": 0.639,
+      "sheen_mean": 0.016,
+      "cavity_ink_pct": 6.9,
+      "mask": "PerAsset/T_Mystic_Body_StyleMask.png",
+      "normal": "PerAsset/T_Mystic_Body_DetailNormal.png"
+    },
+    "Mystic_Panel": {
+      "skin_pct": 0.0,
+      "rough_mean": 0.521,
+      "sheen_mean": 0.041,
+      "cavity_ink_pct": 0.45,
+      "mask": "PerAsset/T_Mystic_Panel_StyleMask.png",
+      "normal": "PerAsset/T_Mystic_Panel_DetailNormal.png"
+    },
+    "PropertyManager": {
+      "skin_pct": 6.31,
+      "rough_mean": 0.604,
+      "sheen_mean": 0.026,
+      "cavity_ink_pct": 2.55,
+      "mask": "PerAsset/T_PropertyManager_StyleMask.png",
+      "normal": null
+    },
+    "Teacher": {
+      "skin_pct": 14.71,
+      "rough_mean": 0.739,
+      "sheen_mean": 0.022,
+      "cavity_ink_pct": 8.75,
+      "mask": "PerAsset/T_Teacher_StyleMask.png",
+      "normal": "PerAsset/T_Teacher_DetailNormal.png"
+    },
+    "Lectern": {
+      "skin_pct": 0.0,
+      "rough_mean": 0.495,
+      "sheen_mean": 0.289,
+      "cavity_ink_pct": 9.78,
+      "mask": "PerAsset/T_Lectern_StyleMask.png",
+      "normal": "PerAsset/T_Lectern_DetailNormal.png"
+    },
+    "AmmoniaSprayer": {
+      "skin_pct": 0.0,
+      "rough_mean": 0.48,
+      "sheen_mean": 0.346,
+      "cavity_ink_pct": 2.35,
+      "mask": "PerAsset/T_AmmoniaSprayer_StyleMask.png",
+      "normal": "PerAsset/T_AmmoniaSprayer_DetailNormal.png"
+    },
+    "DuckWaterPistol": {
+      "skin_pct": 0.0,
+      "rough_mean": 0.32,
+      "sheen_mean": 0.639,
+      "cavity_ink_pct": 2.89,
+      "mask": "PerAsset/T_DuckWaterPistol_StyleMask.png",
+      "normal": "PerAsset/T_DuckWaterPistol_DetailNormal.png"
+    }
+  },
+  "overview_sheet": "StylizedTextures_Overview.png"
+}
